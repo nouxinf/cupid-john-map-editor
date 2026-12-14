@@ -1,6 +1,6 @@
 # JÖHN map editor
 
-[![JÖHN map editor](https://cupid.hackclub.com/api/games/4p8s739jb8/thumbnail.png?v=279ccf647e58)](https://cupid.hackclub.com/play/4p8s739jb8)
+[![JÖHN map editor](https://cupid.hackclub.com/api/games/4p8s739jb8/thumbnail.png?v=96b64bea9382)](https://cupid.hackclub.com/play/4p8s739jb8)
 
 **[Play it on Cupid](https://cupid.hackclub.com/play/4p8s739jb8)**
 

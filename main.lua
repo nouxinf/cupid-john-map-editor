@@ -76,7 +76,9 @@ function love.draw()
 end
 
 function love.textinput(t)
-  cmdBuffer = cmdBuffer .. t
+  if t ~= "c" then
+    cmdBuffer = cmdBuffer .. t
+  end
 end
 
 function love.keypressed(key)
@@ -122,16 +124,40 @@ function love.keypressed(key)
     end
   end
   if key == "return" then
-    local x, y, value = cmdBuffer:match("^(%d+),(%d+)=(%d+)$")
-    x, y, value = tonumber(x), tonumber(y), tonumber(value)
+    local x1, y1, x2, y2, value = cmdBuffer:match("^(%d+),(%d+):(%d+),(%d+)=(%d+)$")
 
-    if not x or x < 1 or x > width or y < 1 or y > height then
-      print("Error: invalid command, expected x,y=value")
+    if not x1 then
+      x1, y1, value = cmdBuffer:match("^(%d+),(%d+)=(%d+)$")
+      x2, y2 = x1, y1
+    end
+
+    if not x1 then
+      print("Error: Couldn't find coordinate")
       errorSnd:play()
       return
     end
 
-    mapMt[x][y] = value
+    x1, y1, x2, y2, value = tonumber(x1), tonumber(y1), tonumber(x2), tonumber(y2), tonumber(value)
+    x1, x2 = math.min(x1, x2), math.max(x1, x2)
+    y1, y2 = math.min(y1, y2), math.max(y1, y2)
+
+    if x1 > width or x2 > width then
+      print("Error: X coordinate too large")
+      errorSnd:play()
+      return
+    end
+
+    if y1 > height or y2 > height then
+      print("Error: Y coordinate too large")
+      errorSnd:play()
+      return
+    end
+
+    for x = x1,x2 do
+      for y = y1, y2 do
+        mapMt[x][y] = value
+      end
+    end
 
     cmdBuffer = ""
   end
