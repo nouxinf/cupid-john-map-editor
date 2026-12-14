@@ -1,9 +1,11 @@
+local utf8 = require("utf8")
 local TILE = 30
 local SPEED = 300 -- pixels per second
 
 local offsetX, offsetY = 0, 0
 local mapMt = {}
 local width, height = 50, 60
+local cmdBuffer = ""
 
 function love.load()
   love.graphics.setFont(love.graphics.newFont(25)) -- only needs setting once
@@ -13,6 +15,8 @@ function love.load()
       mapMt[i][j] = 0
     end
   end
+  love.keyboard.setKeyRepeat(true)
+  errorSnd = love.audio.newSource("sfx/error.wav", "static")
 end
 
 function love.update(dt)
@@ -68,6 +72,11 @@ function love.draw()
   for j = firstY, lastY do
     love.graphics.print(j, 0, j * TILE + oy)
   end
+  love.graphics.print(cmdBuffer, 0, 550)
+end
+
+function love.textinput(t)
+  cmdBuffer = cmdBuffer .. t
 end
 
 function love.keypressed(key)
@@ -75,6 +84,15 @@ function love.keypressed(key)
     love.event.quit()
   end
   if key == "c" then
+    local assembledString = "-- generated with the JÖHN map editor\nlocal mapMt = {}\n"
+    for i=1,width do
+      assembledString = assembledString .. "mapMt[" .. i .. "] = {}\n"
+      for j=1,height do
+        assembledString = assembledString .. "mapMt[" .. i .. "][" .. j .. "] = " .. mapMt[i][j] .. "\n"
+      end
+    end
+    assembledString = assembledString .. "return mapMt"
+
     love.window.showFileDialog("savefile", function(paths)
         if not paths or #paths == 0 then
             return
@@ -87,12 +105,34 @@ function love.keypressed(key)
             return
         end
 
-        file:write("hello")
+        file:write(assembledString)
         file:close()
 
         print("Exported successfully!")
     end, {
         defaultname = "map.lua"
     })
+  end
+  -- handle backspace in command bar
+  if key == "backspace" then
+    -- get the byte offset to the last UTF-8 character in the string.
+    local byteoffset = utf8.offset(cmdBuffer, -1)
+    if byteoffset then
+      cmdBuffer = string.sub(cmdBuffer, 1, byteoffset - 1)
+    end
+  end
+  if key == "return" then
+    local x, y, value = cmdBuffer:match("^(%d+),(%d+)=(%d+)$")
+    x, y, value = tonumber(x), tonumber(y), tonumber(value)
+
+    if not x or x < 1 or x > width or y < 1 or y > height then
+      print("Error: invalid command, expected x,y=value")
+      errorSnd:play()
+      return
+    end
+
+    mapMt[x][y] = value
+
+    cmdBuffer = ""
   end
 end
