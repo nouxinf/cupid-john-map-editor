@@ -124,6 +124,7 @@ function love.keypressed(key)
     end
   end
   if key == "return" then
+    -- command parsing
     local x1, y1, x2, y2, value = cmdBuffer:match("^(%d+),(%d+):(%d+),(%d+)=(%d+)$")
 
     if not x1 then
@@ -132,8 +133,29 @@ function love.keypressed(key)
     end
 
     if not x1 then
-      print("Error: Couldn't find coordinate")
-      errorSnd:play()
+      wAdj, hAdj = cmdBuffer:match("^DIM=(%d+),(%d+)$")
+      wAdj, hAdj = tonumber(wAdj), tonumber(hAdj)
+      if not wAdj or wAdj < 1 or hAdj < 1 then
+        print("Error: Couldn't find coordinate")
+        errorSnd:play()
+        return
+      end
+      for x=1, math.max(width, wAdj) do
+        if x > wAdj then
+          mapMt[x] = nil
+        else
+          mapMt[x] = mapMt[x] or {}
+          for y = 1, math.max(height, hAdj) do
+            if y > hAdj then
+              mapMt[x][y] = nil
+            else
+              mapMt[x][y] = mapMt[x][y] or 0
+            end
+          end
+        end
+      end
+      width, height = wAdj, hAdj
+      cmdBuffer = ""
       return
     end
 
