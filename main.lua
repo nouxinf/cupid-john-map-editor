@@ -7,8 +7,21 @@ local mapMt = {}
 local width, height = 50, 60
 local cmdBuffer = ""
 
+function printfit(text, x, y, limit)
+  text = tostring(text)
+
+  local textWidth = font:getWidth(text)
+  local scale = math.min(1, limit / textWidth)
+
+  local pfOffsetX = (limit - textWidth * scale) / 2
+  local pfOffsetY = font:getHeight() * (1 - scale) / 2
+
+  love.graphics.print(text, x + pfOffsetX, y + pfOffsetY, 0, scale, scale)
+end
+
 function love.load()
-  love.graphics.setFont(love.graphics.newFont(25)) -- only needs setting once
+  font = love.graphics.newFont(25)
+  love.graphics.setFont(font) -- only needs setting once
   for i = 1, width do
     mapMt[i] = {}
     for j = 1, height do
@@ -34,6 +47,8 @@ function love.update(dt)
 end
 
 function love.draw()
+  love.graphics.setColor(1, 1, 1)
+  love.graphics.setLineWidth(1)
   local screenW, screenH = love.graphics.getDimensions()
   local ox, oy = math.floor(offsetX), math.floor(offsetY) -- keeps text sharp
 
@@ -57,7 +72,7 @@ function love.draw()
   -- all the text together, so it can be batched
   for i = firstX, lastX do
     for j = firstY, lastY do
-      love.graphics.print(mapMt[i][j], i * TILE + 7 + ox, j * TILE - 3 + oy)
+      printfit(mapMt[i][j], i * TILE + ox, j * TILE - 3 + oy, TILE)
     end
   end
 
@@ -67,16 +82,24 @@ function love.draw()
   love.graphics.rectangle("fill", 0, 0, 30, screenH)
   love.graphics.setColor(1, 1, 1)
   for i = firstX, lastX do
-    love.graphics.print(i, i * TILE + ox, 0)
+    printfit(i, i * TILE + ox, 0, TILE)
   end
   for j = firstY, lastY do
-    love.graphics.print(j, 0, j * TILE + oy)
+    printfit(j, 0, j * TILE + oy, TILE)
   end
-  love.graphics.print(cmdBuffer, 0, 550)
+
+
+  love.graphics.setLineWidth(5)
+  love.graphics.setColor(0, 0, 0)
+  love.graphics.rectangle("fill", 50, 550, 700, 50)
+  love.graphics.setColor(0, 0.5, 0)
+  love.graphics.rectangle("line", 50, 550, 700, 50)
+  love.graphics.setColor(1, 1, 1)
+  love.graphics.print(cmdBuffer, 55, 555)
 end
 
 function love.textinput(t)
-  if t ~= "c" then
+  if t ~= "c" and t ~= "r" then
     cmdBuffer = cmdBuffer .. t
   end
 end
@@ -84,6 +107,10 @@ end
 function love.keypressed(key)
   if key == "escape" then
     love.event.quit()
+  end
+  if key == "r" then
+    offsetX = 0
+    offsetY = 0
   end
   if key == "c" then
     local assembledString = "-- generated with the JÖHN map editor\nlocal mapMt = {}\n"
